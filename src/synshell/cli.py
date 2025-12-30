@@ -1,8 +1,10 @@
 import typer
+import asyncio
+from sdbus import sd_bus_open_system
+from .modules.power import get_battery_info
 from typing import Optional
 
 # Create the main Typer app
-# The 'help' string here appears when you run --help
 app = typer.Typer(help="Synshell-cli: A modular system daemon for Arch Linux.")
 
 __version__ = "0.0.1"
@@ -31,8 +33,17 @@ def start():
 
 @app.command()
 def battery():
-    """Check battery status."""
-    print("Battery: 95% (Placeholder)")
+    """Fetch current battery percentage and charging state."""
+    async def run():
+        bus = sd_bus_open_system()
+        data = await get_battery_info(bus)
+        
+        # Color formatting with Typer
+        color = typer.colors.GREEN if data['percentage'] > 20 else typer.colors.RED
+        typer.secho(f"Battery: {data['percentage']}%", fg=color, bold=True)
+        typer.echo(f"Status: {data['state']}")
+
+    asyncio.run(run())
 
 def main():
     app()
