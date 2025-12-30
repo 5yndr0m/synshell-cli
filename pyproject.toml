@@ -1,0 +1,10 @@
+[project]
+name = "synshell-cli"
+version = "0.1.0"
+dependencies = [
+    "sdbus",
+    "typer",
+]
+
+[project.scripts]
+synshell-cli = "synshell.cli:main"
