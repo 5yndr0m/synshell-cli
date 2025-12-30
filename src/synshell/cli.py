@@ -5,7 +5,7 @@ from typing import Optional
 import typer
 from sdbus import sd_bus_open_system
 
-from .modules.power import get_battery_info
+from .modules.power import get_battery_info, monitor_battery
 
 # app = typer.Typer()
 app = typer.Typer(help="Synshell-cli: A modular system daemon for Arch Linux.")
@@ -70,15 +70,18 @@ def battery(
 
 @app.command()
 def monitor():
-    """Starts the background monitor for notifications (The Daemon part)."""
+    """Start the background monitor for battery and power events."""
 
-    async def run_monitor():
+    async def run_daemon():
         bus = sd_bus_open_system()
-        # signal listener here
-        # test notification
-        subprocess.run(["notify-send", "Synshell", "Power Monitor Started"])
+        typer.echo("Synshell Monitor Active. Listening for system signals...")
 
-    asyncio.run(run_monitor())
+        await monitor_battery(bus)
+
+    try:
+        asyncio.run(run_daemon())
+    except KeyboardInterrupt:
+        typer.echo("\nMonitor stopped.")
 
 
 def main():
