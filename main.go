@@ -32,6 +32,29 @@ func getCPUUsage() float64 {
 	return 100 * (1.0 - idleDelta/totalDelta)
 }
 
+func getRAMUsage() float64 {
+	contents, _ := os.ReadFile("/proc/meminfo")
+	lines := strings.Split(string(contents), "\n")
+
+	var total, available float64
+
+	for _, line := range lines {
+		if strings.HasPrefix(line, "MemTotal:") {
+			fields := strings.Fields(line)
+			total, _ = strconv.ParseFloat(fields[1], 64)
+		}
+		if strings.HasPrefix(line, "MemAvailable:") {
+			fields := strings.Fields(line)
+			available, _ = strconv.ParseFloat(fields[1], 64)
+		}
+	}
+
+	if total == 0 {
+		return 0
+	}
+	return 100 * (1.0 - available/total)
+}
+
 func main() {
 	args := os.Args
 	fmt.Println("Program started...")
@@ -41,8 +64,16 @@ func main() {
 		return
 	}
 
+	if len(args) > 1 && args[1] == "--ram" {
+		fmt.Printf("%.1f%%\n", getRAMUsage())
+		return
+	}
+
 	for {
-		fmt.Printf("{\"cpu\": %.1f}\n", getCPUUsage())
+		cpu := getCPUUsage()
+		ram := getRAMUsage()
+
+		fmt.Printf("{\"cpu\": %.1f, \"ram\": %.1f}\n", cpu, ram)
 		time.Sleep(1 * time.Second)
 	}
 
